@@ -1,0 +1,34 @@
+{
+  "compiler": "solc, the solidity compiler commandline interface\nVersion: 0.8.24+commit.e11b9ed9.Darwin.appleclang",
+  "baseCommit": "a2c2ea040f4729bb0499a709cf937d1ffa58345f",
+  "workingTreeHead": "e0138f2b05083a50d92cab4e241ed0d2e2cb424a",
+  "optimizerRuns": 1,
+  "evmVersion": "cancun",
+  "testSourcesCompiled": 0,
+  "results": [
+    {
+      "variant": "v1 baseline, legacy pipeline",
+      "runtimeBytes": 23766,
+      "eip170Headroom": 810,
+      "productionSourceCount": 6
+    },
+    {
+      "variant": "v1 baseline, via-IR",
+      "runtimeBytes": 19550,
+      "eip170Headroom": 5026,
+      "productionSourceCount": 6
+    },
+    {
+      "variant": "v2 prototype, via-IR",
+      "runtimeBytes": 22919,
+      "eip170Headroom": 1657,
+      "productionSourceCount": 7
+    },
+    {
+      "variant": "v2 without convenience mint overload, via-IR",
+      "runtimeBytes": 20225,
+      "eip170Headroom": 4351,
+      "productionSourceCount": 7
+    }
+  ]
+}

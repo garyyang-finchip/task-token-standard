@@ -2,6 +2,9 @@
 
 Author: Ted (@haot3x). Date: 2026-11-02.
 
+November 15 follow-up: [policy gas and production-only size measurements](v2-admission-measurements.md).
+The kernel is unchanged; four new measurement tests bring the suite to 110.
+
 Implements the [v2 design draft](v2-admission-slot.md) from upstream `a2c2ea040f4729bb0499a709cf937d1ffa58345f`. This is a review branch, not a change to the filed ERC, its normative assets or an existing deployment.
 
 The kernel stores an immutable admission authority at mint, emits its genesis event, exposes the new getter and checks the policy before any submission reservation. Zero preserves open submission. A policy receives the actual task contract, token, caller, result hash and current task version. It cannot mutate state through the kernel's static call. A revert, empty/oversized data or noncanonical boolean is refused. Subsequent settlement, expiry cleanup and refunds do not re-evaluate admission.
