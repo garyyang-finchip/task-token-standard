@@ -37,6 +37,11 @@ This supports the cap for the **fixed-award fixture only**. It does not measure
 award selection or a sealed-bid/ACDF policy. Those integrations need their own
 cold-state measurements before treating 100,000 as sufficient for them.
 
+November 22 follow-up: [the real sealed-bid integration](v2-sealed-bid-admission.md)
+now measures a posted-price, single-award policy at 32,879 gas cold / 8,879 warm.
+ACDF and other award profiles remain unmeasured; the fixed-award figures above
+are preserved as their own baseline.
+
 ## Runtime size
 
 The comparison compiles only `contracts/`. No test or test-support source enters
