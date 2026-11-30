@@ -141,6 +141,37 @@ recommendation is via-IR for the v2 reference implementation, measured again on 
 prototype branch before any v2 text is written. (The v1 Sepolia deployment is not
 rebuilt; v2 is a new deployment either way.)
 
+### 4.1 Prototype measurements
+
+The prototype is task-token-standard#6 (@ted0x), kept open as a reference and not
+merged: `main` mirrors the ERC-8414 assets as published. Toolchain: Foundry 1.7.1,
+solc 0.8.24, `optimizer_runs = 1`, via-IR, forge-std v1.16.2 (releases from v1.17.0
+add a field to `Vm.Gas` that breaks the `vm.lastCallGas` decode under Forge 1.7.1).
+
+**Runtime size.** `TaskToken` with the admission slot is 22,919 bytes (1,657 under
+EIP-170) with both `mintTask` overloads, and 20,225 bytes (4,351 under) with the
+legacy seven-argument overload removed. Test and policy code adds no runtime bytes.
+
+**Admission-frame gas.** Each figure is the policy's own frame, called by STATICCALL
+from the task address with the full `ADMISSION_GAS = 100_000`, after every account and
+storage slot involved has been cooled (`vm.cool`); the warm figure is an immediate
+repeat. Caller-side overhead, reservation and settlement are outside these numbers.
+
+| Policy | Admitted, cold / warm | Refusals, cold | Source |
+| --- | ---: | ---: | --- |
+| Fixed award (test fixture) | 18,028 / 4,028 | 2,765–4,983 | PR #6, 45ec4f2 |
+| ERC-8469 sealed-bid tender, posted-price allocation | 32,879 / 8,879 | 7,168–21,882 | PR #6, 88be6c3 |
+| ERC-8436 collective decision, reads the adopted result | 42,165 / 10,165 | 7,204–31,125 | measured on 88be6c3 |
+| ERC-8436 collective decision, also re-reads the full issue | 68,891 / 20,891 | 7,204–31,125 | measured on 88be6c3 |
+
+The ERC-8436 policy is the consumer of one Binding issue per candidate ("admit
+candidate C to this task at the opening binding?"), decided by a 2-of-3 roster in one
+round. Because the policy files the issue itself, the subject binding is fixed at
+filing and `admit` only needs `getResult`; the second row is the defensive variant
+that also re-reads and re-checks the whole issue, and is the upper bound. Its
+refusals cover a vote that decided no, a vote still deciding, a candidate never
+nominated, and a decision taken against an earlier task version.
+
 ## 5. Reference admission policies (companions, not kernel)
 
 - **Award-gated.** The policy locked `(version, taskHash)` from `taskOf(tokenId)` when
@@ -180,23 +211,29 @@ Decided in this draft (argue with them if they are wrong):
    and a proof parameter would require a second `submitFulfillment` signature. A policy
    that needs submitter-provided data can take it in a prior call on the policy itself.
 
+3. The kernel forwards a fixed `ADMISSION_GAS` that a policy cannot raise, so
+   `submitFulfillment` is always bounded, and the constant is `100_000`. All three
+   measured policy families fit (§4.1): the heaviest realistic case, an ERC-8436 policy
+   that re-reads the full issue, uses 68,891 cold, which argues against lowering it.
+4. v2 has a single `mintTask` taking the admission authority as its last argument
+   (zero for open submission); the legacy seven-argument overload is dropped, which
+   returns about 2.7 KB of runtime (§4.1).
+
 Open:
 
-3. Should a refused admission emit an event? A revert is cheapest and leaves no trace;
+5. Should a refused admission emit an event? A revert is cheapest and leaves no trace;
    an indexer-facing event would cost gas on every refusal and is only visible if the
    kernel catches the refusal rather than reverting.
-4. Whether the kernel should bound the gas forwarded to `admit` (a slow policy delays
-   every submission; the publisher chose the policy, so the cost is the publisher's, but
-   the submitter pays the gas).
-5. Where the v2 bytes come from if via-IR alone proves insufficient once the slot is
-   actually written (§4).
 
-## 8. Next step
+## 8. Status and next step
 
-A prototype branch (`v2/admission-slot`) that adds the interface, the slot and the
-`submitFulfillment` check, swaps the fixture gate in `VersionLockedSettlement.t.sol` for
-a real policy, and reports the measured runtime size under via-IR. Results go to the
-thread before any v2 specification text is drafted. This document is the shape to
-adapt against until then.
+The prototype exists as task-token-standard#6 (@ted0x): the interface, the immutable
+slot, the mint-time ERC-165 check, the bounded STATICCALL admission check before
+reservation, fail-closed tests for every malformed policy return, the version-lock
+suite running through a real policy in the slot, and a real ERC-8469 sealed-bid
+integration. It stays open as the reference implementation of this draft. With the
+three policy families measured (§4.1), the remaining step is to write the slot into
+the specification as an update to ERC-8414, at which point the reference assets and
+`main` move together.
 
-Credits: @JCXsivan (t/29597#25), @shentonyan (#27, #30), @ted0x (#28, #31, PR #5).
+Credits: @JCXsivan (t/29597#25), @shentonyan (#27, #30), @ted0x (#28, #31, PR #5, PR #6 and its measurements).
