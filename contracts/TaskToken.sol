@@ -6,6 +6,7 @@ import {ITaskTender} from "./interfaces/ITaskTender.sol";
 import {ITaskVerifier} from "./interfaces/ITaskVerifier.sol";
 import {IOnchainTaskDocument} from "./interfaces/IOnchainTaskDocument.sol";
 import {TaskVault} from "./TaskVault.sol";
+import {ISettlementDeductions} from "./interfaces/ISettlementDeductions.sol";
 
 interface IERC20Minimal {
     function transferFrom(address from, address to, uint256 amount) external returns (bool);
@@ -164,7 +165,42 @@ contract TaskToken is ITaskToken, ITaskTender, IOnchainTaskDocument {
         emit TaskUpdated(tokenId, tdHash, taskHash, 1);
         emit TaskUpdateAuthorityChanged(tokenId, address(0), updateAuthority_);
         emit AcceptanceAuthorityChanged(tokenId, address(0), acceptanceAuthority_);
+        address policy = _deductionPolicy();
+        if (policy != address(0)) {
+            ISettlementDeductions(policy).onTaskCreated(tokenId, terms.asset, terms.rewardPerCompletion);
+        }
     }
+
+    // =============================================================== settlement exit
+    /// Settlement deductions (optional). The kernel stays rule-free: a deployment that
+    /// needs settlement-time deductions (a tax, a referral fee, a loan repayment)
+    /// names a deduction policy for its whole lifetime by overriding _deductionPolicy.
+    /// The policy decides the amount; the kernel alone moves the money.
+    ///
+    /// The deduction is CREDITED to the policy, never pushed: it joins the same
+    /// owed-money ledger as an undeliverable payout and leaves the vault only through
+    /// withdrawCredit. The payout path calls no recipient.
+    ///
+    /// Every settlement with a policy logs PayoutSettled, with the fulfiller, the reward
+    /// and the deduction (zero included), so a reader can account for every unit from
+    /// logs alone, together with PayoutCredited and PayoutWithdrawn, which have the
+    /// signatures that ERC uses.
+    event PayoutSettled(uint256 indexed tokenId, uint256 indexed submissionId,
+                        address indexed fulfiller, uint256 reward, uint256 deducted);
+    /// The policy failed or answered invalidly; this settlement paid in full.
+    event DeductionsSkipped(uint256 indexed tokenId, uint256 indexed submissionId);
+
+    /// Gas the policy is guaranteed on every settlement. See _applyDeductions.
+    uint256 internal constant DEDUCTION_GAS = 300_000;
+
+    /// Default: no policy, and settlement is exactly the kernel's.
+    function _deductionPolicy() internal view virtual returns (address) {}
+
+    /// The deduction policy named for life, or zero (settlement deductions ERC).
+    function deductionPolicy() external view returns (address) { return _deductionPolicy(); }
+
+    /// The fixed gas budget the policy is called with (settlement deductions ERC).
+    function deductionGas() external pure returns (uint256) { return DEDUCTION_GAS; }
 
     // =============================================================== ITaskToken views
     function taskOf(uint256 tokenId) external view exists(tokenId) returns (TaskBinding memory) {
@@ -443,15 +479,59 @@ contract TaskToken is ITaskToken, ITaskTender, IOnchainTaskDocument {
             _attributedPool[tokenId] = pool; // write back the clamp; gifts covered it all
         }
         emit FulfillmentAccepted(tokenId, submissionId, s.fulfiller, reward);
-        if (!_vault[tokenId].tryPayout(t.asset, s.fulfiller, reward)) {
+        uint256 net = _applyDeductions(tokenId, submissionId, s.fulfiller, reward);
+        if (!_vault[tokenId].tryPayout(t.asset, s.fulfiller, net)) {
             // The recipient will not take it. The settlement still stands -- the work
             // was accepted and the money is spent -- and the amount waits in the vault
             // for its owner to pull. Reverting here would let an unreceivable fulfiller
             // wedge the submission forever and freeze every refund queued behind it.
-            _credit[tokenId][s.fulfiller] += reward;
-            _creditTotal[tokenId] += reward;
-            emit PayoutCredited(tokenId, submissionId, s.fulfiller, reward);
+            _credit[tokenId][s.fulfiller] += net;
+            _creditTotal[tokenId] += net;
+            emit PayoutCredited(tokenId, submissionId, s.fulfiller, net);
         }
+    }
+
+    /// Ask the policy how much of the reward it takes, credit that to the policy, and
+    /// return what is left for the fulfiller. The policy divides its share among its
+    /// own recipients; the kernel only ever sees one amount, never more than the reward.
+    ///
+    /// Liveness: a policy that reverts, runs out of its budget, or answers anything but
+    /// one word no larger than the reward cannot stall the settlement — it pays in full
+    /// and says so (DeductionsSkipped). Starvation: the caller must leave the policy its
+    /// whole budget, so nobody can make the policy fail on purpose (63/64 rule) and
+    /// settle without its deductions.
+    function _applyDeductions(uint256 tokenId, uint256 submissionId,
+                              address fulfiller, uint256 reward) private returns (uint256 net) {
+        net = reward;
+        address policy = _deductionPolicy();
+        if (policy == address(0)) return net;
+        // The 10,000 margin covers the call itself, including a cold access to the policy's
+        // account (2,600 gas; 3,000 under EIP-8038).
+        require(gasleft() > DEDUCTION_GAS * 64 / 63 + 10_000, "TaskToken: gas");
+        bytes4 selector = ISettlementDeductions.deductions.selector;
+        uint256 d = type(uint256).max; // anything but one word reads as invalid
+        assembly ("memory-safe") {
+            // deductions(tokenId, submissionId, fulfiller, reward), encoded in free memory
+            let m := mload(0x40)
+            mstore(m, selector)
+            mstore(add(m, 4), tokenId)
+            mstore(add(m, 36), submissionId)
+            mstore(add(m, 68), fulfiller)
+            mstore(add(m, 100), reward)
+            // copy at most one word of return data
+            if call(DEDUCTION_GAS, policy, 0, m, 132, 0, 32) {
+                if eq(returndatasize(), 32) { d := mload(0) }
+            }
+        }
+        if (d > reward) {
+            emit DeductionsSkipped(tokenId, submissionId);
+            d = 0;
+        } else if (d > 0) {
+            _credit[tokenId][policy] += d;
+            _creditTotal[tokenId] += d;
+        }
+        emit PayoutSettled(tokenId, submissionId, fulfiller, reward, d);
+        net = reward - d;
     }
 
     /// The attributed pool can never exceed the vault's live balance (guards

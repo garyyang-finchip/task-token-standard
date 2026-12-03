@@ -149,6 +149,52 @@ vectors-objects-bundle.tar.gz   insurance copy of all vectors/*/objects/
 Interface IDs (compiler-verified, solc 0.8.24):
 `ITaskToken = 0xcdaeb26d` · `ITaskTender = 0xc319d532` · `ITaskVerifier = 0x9977db15` · `IOnchainTaskDocument = 0xeb078d05`
 
+## Settlement deductions (this branch)
+
+This branch adds the escrow side of
+[ERC-8492](https://github.com/ethereum/ERCs/blob/master/ERCS/erc-8492.md) (Settlement Deductions for Task Escrows; [reference repository](https://github.com/unicore-gpu/settlement-deductions)) to the
+kernel, so that a deployment can withhold part of each payout for a tax, a referral fee
+or a loan repayment. With no policy, settlement is unchanged.
+
+- `contracts/TaskToken.sol`: `_deductionPolicy()` (default: none), `onTaskCreated` at mint,
+  and `_applyDeductions` on every payout path: a fixed gas budget the caller cannot starve,
+  at most one word of return data, full payout and `DeductionsSkipped` on any invalid
+  answer, the deduction credited to the policy and withdrawn through `withdrawCredit`,
+  and every settlement logged (`PayoutSettled`) with its fulfiller, reward and deduction,
+  zero included;
+  `deductionPolicy()` and `deductionGas()` publish the policy and its gas budget.
+- `contracts/interfaces/ISettlementDeductions.sol`: a copy of the ERC's interfaces.
+- `companions/DeductingTaskToken.sol`: deploys the reference policy from the
+  settlement-deductions repository and names it for life.
+- `test/DeductingTaskToken.t.sol`: 21 tests, including a contract-size check;
+  `test/DeductionConformance.t.sol`: 12 tests of the kernel against the ERC's escrow
+  requirements (every payout path asks the policy, no refund or rejection path does,
+  no gas limit settles without the deductions, the ERC's events (a zero deduction
+  included), withdrawal by anyone,
+  the payee fixed at submission, no storage created in the policy at payout, the
+  policy and its gas budget readable on chain);
+  `test/DeductionPairing.t.sol`: 3 tests that a reader of the ERC finds each task's vault
+  with `vaultOf` and its asset with the policy's `assetOf`, and pairs every
+  `PayoutSettled` and `PayoutWithdrawn` for more than nothing with the transfer from that vault, several payouts
+  to one payee in one transaction included.
+- ERC-165: `supportsInterface` does not report `ISettlementCredit` or `ISettlementVault`
+  (SHOULDs of the ERC). Reporting both would put `DeductingTaskToken` 10 bytes over the
+  size limit, and `ISettlementCredit` alone would leave 17 bytes. ERC-165 therefore cannot
+  tell a reader that a contract is an ERC-8492 escrow; a reader that knows it is a
+  `DeductingTaskToken` reads the policy with `deductionPolicy()` and each task's vault
+  with `vaultOf`.
+- Fee-on-transfer and rebasing assets: `fundTask` deliberately accepts them, crediting
+  what arrives, but the reference policy does not support them (see the ERC's Security
+  Considerations). Tasks should not be minted in them on a `DeductingTaskToken`; if one
+  is, the policy's claims in that asset can come up short, and a negative rebase can
+  leave a task's vault unable to cover its credit, so that `withdrawCredit` reverts.
+- Payee: the ERC forbids the payee being the policy. The payee is whoever submitted the
+  fulfillment, and the reference policy cannot submit one, so `DeductingTaskToken` meets
+  this by construction; a subclass that names a policy able to make arbitrary calls would
+  have to stop it submitting.
+- Size on this branch: `TaskToken` 23,864 bytes of runtime code (98 more than the
+  figure below), `DeductingTaskToken` 24,532, both under the 24,576-byte limit.
+
 ## Quick start
 
 ```bash
@@ -169,6 +215,7 @@ python3 tools/task-pack/verify.py vectors/public-v1 --tdhash $TD --taskhash $TH 
 # 3) Foundry: compile + full MUST-clause test suite
 curl -L https://foundry.paradigm.xyz | bash && source ~/.bashrc && foundryup
 forge install foundry-rs/forge-std --no-git
+forge install unicore-gpu/settlement-deductions@eb07de7 --no-git   # this branch only
 forge build
 forge test -vvv
 
