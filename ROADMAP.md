@@ -50,7 +50,7 @@ is now `0xeff5638b`. The notes below record how the decision was reached.
 of record, so no companion can gate it: a wrapper becomes the fulfiller, and
 direct calls bypass it. On the judged path, eligibility is enforced only by
 rejection inside `judgmentWindow`, and the deadline default pays whatever was
-not rejected (credit: @JCXsivan, t/29597#25).
+not rejected (credit: @shentonyan, t/29597#25).
 
 - Candidate: an optional, ERC-165-discoverable admission policy consulted inside
   `submitFulfillment` (and snapshotted on the submission, like `machineSettled`),
@@ -108,7 +108,7 @@ not rejected (credit: @JCXsivan, t/29597#25).
 
 `reclaimEscrow` and `reclaimResidual` revert while `pendingOf > 0`, so one
 Pending submission locks the whole vault for up to `judgmentWindow`, which has
-no upper bound (credit: @JCXsivan, t/29597#25).
+no upper bound (credit: @shentonyan, t/29597#25).
 
 - Candidate: let funders reclaim the unreserved part of the vault
   (`escrowBalanceOf − lockedEscrowOf`) while submissions are pending, and/or a

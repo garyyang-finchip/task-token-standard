@@ -400,10 +400,9 @@ The v2 admission slot was designed and tested in the open on the same thread:
 - **Ted (@haot3x)** built the prototype (task-token-standard#6): the admission tests,
   the version-lock suite, the gas and size measurements, and the ERC-8469 sealed-bid
   integration.
-- **JCXsivan** showed that nothing placed in front of `submitFulfillment` can gate it,
-  which is why the slot lives in the kernel.
-- **shentonyan** argued for checking admission at submission, before a slot is
-  reserved, and for locking an award to the version the tender opened against.
+- **shentonyan** found that eligibility is not enforced on the judged path, argued for
+  checking admission at submission, before a slot is reserved, and for locking an award
+  to the version the tender opened against.
 
 ## License
 

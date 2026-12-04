@@ -11,7 +11,7 @@ earlier kernel.
 
 - `submitFulfillment` is permissionless and records `msg.sender` as the fulfiller of
   record, so nothing placed in front of it can gate it: a wrapper becomes the fulfiller,
-  and direct calls bypass it (t/29597#25, @JCXsivan).
+  and direct calls bypass it (t/29597#25, @shentonyan).
 - On the judged path, eligibility holds only as far as the judge's availability: the
   deadline default pays whatever was not rejected inside `judgmentWindow`. On the machine
   path a verifier can refuse, but the refused submission still reserves a slot and a
@@ -236,4 +236,4 @@ three policy families measured (§4.1), the remaining step is to write the slot 
 the specification as an update to ERC-8414, at which point the reference assets and
 `main` move together.
 
-Credits: @JCXsivan (t/29597#25), @shentonyan (#27, #30), @ted0x (#28, #31, PR #5, PR #6 and its measurements).
+Credits: @shentonyan (t/29597#25, #27, #30), @ted0x (#28, #31, PR #5, PR #6 and its measurements).
