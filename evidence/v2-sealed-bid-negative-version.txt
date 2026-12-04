@@ -1,0 +1,24 @@
+Negative control: both adapter version checks removed; expected regression failure.
+Compiling 2 files with Solc 0.8.24
+Solc 0.8.24 finished in 13.50s
+Compiler run successful with warnings:
+Warning (5667): Unused function parameter. Remove or comment out the variable name to silence this warning.
+  --> test/fixtures/SealedBidAdmission.sol:58:87:
+   |
+58 |     function admit(address taskContract, uint256 tokenId, address submitter, bytes32, uint64 taskVersion)
+   |                                                                                       ^^^^^^^^^^^^^^^^^^
+
+
+Ran 1 test for test/SealedBidAdmission.t.sol:SealedBidAdmissionTest
+[FAIL: next call did not revert as expected] test_restoringRootDoesNotRestoreOldAward() (gas: 951702)
+Suite result: FAILED. 0 passed; 1 failed; 0 skipped; finished in 802.83µs (194.75µs CPU time)
+
+Ran 1 test suite in 4.49ms (802.83µs CPU time): 0 tests passed, 1 failed, 0 skipped (1 total tests)
+
+Failing tests:
+Encountered 1 failing test in test/SealedBidAdmission.t.sol:SealedBidAdmissionTest
+[FAIL: next call did not revert as expected] test_restoringRootDoesNotRestoreOldAward() (gas: 951702)
+
+Encountered a total of 1 failing tests, 0 tests succeeded
+
+Tip: Run `forge test --rerun` to retry only the 1 failed test

@@ -1,0 +1,49 @@
+{
+  "forge": "forge Version: 1.7.1\nCommit SHA: 4072e48705af9d93e3c0f6e29e93b5e9a40caed8\nBuild Timestamp: 2026-05-08T07:54:31.470926000Z (1778226871)\nBuild Profile: dist",
+  "config": {
+    "solc": "0.8.24",
+    "evm_version": "cancun",
+    "optimizer_runs": 1,
+    "via_ir": true
+  },
+  "policy": "VersionLockedAwardFixture (fixed award, real TaskToken read)",
+  "isolatedPolicyFrame": {
+    "old root v3 cold policy gas": 4983,
+    "old root v3 warm policy gas": 983,
+    "old root v3 cold headroom": 95017,
+    "stale award v2 cold policy gas": 4983,
+    "stale award v2 warm policy gas": 983,
+    "stale award v2 cold headroom": 95017,
+    "v1 winner cold policy gas": 18028,
+    "v1 winner warm policy gas": 4028,
+    "v1 winner cold headroom": 81972,
+    "wrong winner cold policy gas": 2765,
+    "wrong winner warm policy gas": 765,
+    "wrong winner cold headroom": 97235
+  },
+  "sixExistingCasesPolicyFrameGas": {
+    "test_deliveryAfterUpdateCannotUseV1Award": [
+      4983
+    ],
+    "test_historicalVersionDoesNotBypassWinnerCheck": [
+      2765,
+      14028
+    ],
+    "test_historicalVersionStillRequiresInnerProof": [
+      14028
+    ],
+    "test_reusingOldRootDoesNotRestoreOldVersionAward": [
+      14028,
+      983
+    ],
+    "test_settlingV1DoesNotMakeV2Payable": [
+      14028,
+      983,
+      983
+    ],
+    "test_v1DeliverySettlesAfterV2Update": [
+      14028
+    ]
+  },
+  "largestFrameInExistingCases": 14028
+}
