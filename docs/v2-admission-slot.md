@@ -4,8 +4,8 @@ Status: adopted. The slot is specified in ERC-8414 from its v2 update and implem
 `contracts/`. Sections 4.1 and 8 record the prototype as it was measured; the adopted
 kernel has a single `mintTask` and compiles to 20,212 bytes under via-IR (4,364 under
 EIP-170), or 24,556 bytes without it. Open question 5 is settled by the specification:
-a refused admission reverts and emits nothing. The Sepolia deployment remains the
-earlier kernel.
+a refused admission reverts and emits nothing. The adopted kernel is deployed on Sepolia
+at `0x8B50Ad13F868e4294477547662A786fF3585e36E` (`examples/DEPLOYMENTS.md`).
 
 ## 1. Problem (from the thread)
 

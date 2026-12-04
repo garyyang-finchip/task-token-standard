@@ -200,8 +200,12 @@ reserved. A zero authority is open submission, exactly as before.
   that binds eligibility to the task version keeps delivered work payable after an
   update and refuses later submissions (`test/VersionLockedSettlement.t.sol`).
 - **Interface change.** `ITaskTender` is now `0xeff5638b` (previously `0xc319d532`),
-  and the seven-argument `mintTask` is gone. The Sepolia deployment in
-  `examples/DEPLOYMENTS.md` is the earlier kernel.
+  and the seven-argument `mintTask` is gone.
+- **On Sepolia.** The v2 kernel is deployed at
+  `0x8B50Ad13F868e4294477547662A786fF3585e36E` (Sourcify exact match), with an example
+  allowlist policy: an outsider is refused at submission, the allowlisted fulfiller is paid
+  by hashlock proof. The earlier deployment stays as the v1 record. See
+  `examples/DEPLOYMENTS.md`.
 
 Design, measurements and the decisions behind them:
 [docs/v2-admission-slot.md](docs/v2-admission-slot.md).
@@ -287,8 +291,9 @@ submission age against mempool front-running. `TenderTerms` gains `judgmentWindo
 on-chain anchors are re-derivable from this repository:
 
 ```
-examples/DEPLOYMENTS.md              the Sepolia reference deployment: one contract,
-                                      seven tokens, one row per worked example
+examples/DEPLOYMENTS.md              the Sepolia reference deployments: the v2 kernel, then the
+                                      v1 run of seven tokens, one row per worked example
+examples/admission/                   example admission policy and its Sepolia v2 record
 examples/case-1-labeling-qa/          support-ticket intent labeling settled per batch
                                       against gold-standard QA receipts (machine
                                       judgment, replicated across three annotators)

@@ -1,0 +1,128 @@
+{
+  "network": "sepolia",
+  "chainId": 11155111,
+  "executed": "2026-12-04",
+  "kernel": "ERC-8414 reference TaskToken with the admission slot (v2)",
+  "compiler": {
+    "solc": "0.8.24",
+    "optimizerRuns": 1,
+    "viaIR": true,
+    "evmVersion": "cancun"
+  },
+  "contracts": {
+    "TaskToken": {
+      "address": "0x8B50Ad13F868e4294477547662A786fF3585e36E",
+      "runtimeBytes": 20212,
+      "sourcify": "exact_match"
+    },
+    "AllowlistAdmission": {
+      "address": "0x0a9841B78A2f2d6D1F08DbC09Ec916197b96f222",
+      "source": "examples/admission/AllowlistAdmission.sol",
+      "sourcify": "exact_match"
+    },
+    "HashlockVerifier": {
+      "address": "0x495270468A4608e4c84968b1037ef7eceBF5d3ec",
+      "note": "the v1 stock verifier, reused unchanged (ITaskVerifier is unchanged)"
+    }
+  },
+  "accounts": {
+    "publisher": "0x50044cEFFE90a6a5c45e75DE4215bd0E9E45e8E1",
+    "fulfiller": "0x4d37FF18f23645f8bf2d4584436492e36839a885",
+    "outsider": "0x7696109d623D9271C2880c0BE93682F9985E530b"
+  },
+  "tokens": {
+    "1": {
+      "admissionAuthority": "0x0a9841B78A2f2d6D1F08DbC09Ec916197b96f222",
+      "acceptanceAuthority": "0x495270468A4608e4c84968b1037ef7eceBF5d3ec",
+      "vault": "0x78C872690900f04a218106FFd09E3f6e85B9fc59",
+      "rewardWei": "1000000000000000",
+      "outcome": "outsider refused at submission; allowlisted fulfiller submitted and settled by hashlock proof; vault 0"
+    },
+    "2": {
+      "admissionAuthority": "0x0000000000000000000000000000000000000000",
+      "outcome": "open submission; minted only, unfunded"
+    }
+  },
+  "transactions": [
+    {
+      "step": "deploy TaskToken v2",
+      "hash": "0x4d780fd39f444bfcfc519f5adcb699bf8e7e85e4bd513839408609159196cad7",
+      "block": 12269197,
+      "gasUsed": 31920208
+    },
+    {
+      "step": "deploy AllowlistAdmission",
+      "hash": "0x4ac866ab77d599c00cfb2be297599b41e247f15c507d1b52b4171eecb5dbfc6e",
+      "block": 12269198,
+      "gasUsed": 1266671
+    },
+    {
+      "step": "allowlist the fulfiller",
+      "hash": "0xbeaa2033dc99bdc37c90e0dc5335c3c651b5a1d8cf1f00f8d44ae7e1502e8a6b",
+      "block": 12269199,
+      "gasUsed": 127542
+    },
+    {
+      "step": "mint tender #1 with the admission policy",
+      "hash": "0xb20d5a19a7dd77aca95f6451567c4ae70b1cb205667caf2f819b47b7241c406a",
+      "block": 12269200,
+      "gasUsed": 3362155
+    },
+    {
+      "step": "commit the hashlock answer for #1",
+      "hash": "0xc5003960a2ee8a74972a1928565591e64300becca65ea59e7d78405702c2cafe",
+      "block": 12269206,
+      "gasUsed": 136828
+    },
+    {
+      "step": "fund tender #1 with 0.001 ETH",
+      "hash": "0x12990ca046127114ed8a36640e21afa84860206770ade9206d1e0063e6b0f170",
+      "block": 12269207,
+      "gasUsed": 381124
+    },
+    {
+      "step": "mint tender #2 with open submission",
+      "hash": "0x9e559358a2250228563b1928f68384dfd9a41f1f2061cd604ba92ae198f2e6c4",
+      "block": 12269208,
+      "gasUsed": 3152329
+    },
+    {
+      "step": "gas for the fulfiller",
+      "hash": "0xdc11368b8a8575293f52335c6c5943e3175ee39ba902ac1ffce8404168207e2a",
+      "block": 12269209,
+      "gasUsed": 204600
+    },
+    {
+      "step": "allowlisted fulfiller submits to #1",
+      "hash": "0xb6e30ed1487e0aa789cc093a761355e27dc99302cc791f8c6e4f35586d08174d",
+      "block": 12269210,
+      "gasUsed": 611893
+    },
+    {
+      "step": "fulfiller settles #1 with the hashlock proof",
+      "hash": "0x72b6aa0af761579145d20b33667f398cfcbe1e2e3eae1901b389fc5111a3ad0f",
+      "block": 12269211,
+      "gasUsed": 194995
+    }
+  ],
+  "refusal": {
+    "from": "0x7696109d623D9271C2880c0BE93682F9985E530b",
+    "call": "submitFulfillment(1, sha256(answer || outsider), ...)",
+    "atBlock": 12269209,
+    "result": "execution reverted: TaskToken: not admitted",
+    "method": "eth_call (a refusal reverts, so it leaves no transaction)"
+  },
+  "checks": {
+    "atBlock": 12269217,
+    "supportsInterface(0xeff5638b)": true,
+    "supportsInterface(0xc319d532)": false,
+    "supportsInterface(0xcdaeb26d)": true,
+    "AllowlistAdmission.supportsInterface(0x1262f0b4)": true,
+    "admissionAuthorityOf(1)": "0x0a9841B78A2f2d6D1F08DbC09Ec916197b96f222",
+    "admissionAuthorityOf(2)": "0x0000000000000000000000000000000000000000",
+    "escrowBalanceOf(1)": "0",
+    "completionsOf(1)": 1,
+    "submissionCountOf(1)": 1,
+    "runtimeCodeSha256OfHex": "6c7cd34a08ef6a57d5ca2b4db019b25eef8703cd19713613e806531219ebb944"
+  }
+}

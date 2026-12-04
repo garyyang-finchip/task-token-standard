@@ -1,4 +1,34 @@
-# Sepolia reference deployment
+# Sepolia reference deployments
+
+## v2 kernel: the admission slot (2026-12-04)
+
+The kernel in `contracts/`, with the optional submission admission slot, deployed and
+exercised once end to end. Record: [`admission/sepolia-v2.json`](admission/sepolia-v2.json).
+
+**Network:** Sepolia (chain id 11155111)
+**Compiler:** solc 0.8.24, optimizer enabled, 1 run, via-IR
+**Deployed runtime:** 20,212 bytes, byte-identical to a local build of `contracts/`
+
+| Contract | Address | Role |
+| --- | --- | --- |
+| `TaskToken` | `0x8B50Ad13F868e4294477547662A786fF3585e36E` | the v2 reference implementation (Sourcify exact match) |
+| `AllowlistAdmission` | `0x0a9841B78A2f2d6D1F08DbC09Ec916197b96f222` | example admission policy, [`admission/AllowlistAdmission.sol`](admission/AllowlistAdmission.sol) (Sourcify exact match) |
+| `HashlockVerifier` | `0x495270468A4608e4c84968b1037ef7eceBF5d3ec` | the v1 stock verifier, reused unchanged |
+
+ERC-165 identifiers reported on-chain: `ITaskToken = 0xcdaeb26d` · `ITaskTender = 0xeff5638b`
+(the earlier `0xc319d532` is not reported) · `ITaskAdmission = 0x1262f0b4` on the policy.
+
+| # | Admission | Judgment | Outcome |
+| --- | --- | --- | --- |
+| 1 | `AllowlistAdmission` | hashlock verifier | an outsider's submission is refused before any slot is reserved (`TaskToken: not admitted`, recorded by `eth_call` at block 12269209, since a refusal leaves no transaction); the allowlisted fulfiller submits and settles with the hashlock proof; 0.001 ETH paid, vault 0 |
+| 2 | none (open submission) | hashlock verifier | minted to show `AdmissionAuthoritySet(2, address(0))`; unfunded |
+
+Gas on Sepolia's current schedule is far above a local Osaka chain for anything that
+creates state: the `TaskToken` deployment used 31,920,208 gas (4,527,976 locally) and a
+mint, which deploys the token's vault, about 3.3 million. Take limits from a live
+`eth_estimateGas`.
+
+## v1 kernel (TASK-KERNEL v3.2.1, 2026-09-05)
 
 Every worked example in `examples/` was executed end to end on Sepolia against a
 single deployment of the reference implementation. Nothing below is simulated: each
@@ -7,8 +37,7 @@ refunded on a public chain, and every hash in this file is re-derivable from thi
 repository with `tools/task-pack/pack.py`.
 
 This deployment is the kernel as it stood after three rounds of external review
-(v3.2.1), before the admission slot. `contracts/` now holds the v2 kernel, which reports
-`ITaskTender = 0xeff5638b` and is not deployed here. It supersedes the pre-review deployment at
+(v3.2.1), before the admission slot; the v2 kernel is deployed separately, above. It supersedes the pre-review deployment at
 `0x0c94CbEf5BC8493c6c0fFe086c090a86bB787415`, which is kept on chain as a record but
 MUST NOT be cited as the reference.
 
