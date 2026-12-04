@@ -46,7 +46,8 @@ console.log("TaskToken:", cAddr, " HashlockVerifier:", hlAddr);
 
 // ERC-165 (compiler-verified ids)
 ok(await c.supportsInterface("0xcdaeb26d"), "ERC-165 ITaskToken 0xcdaeb26d");
-ok(await c.supportsInterface("0xc319d532"), "ERC-165 ITaskTender 0xc319d532");
+ok(await c.supportsInterface("0xeff5638b"), "ERC-165 ITaskTender 0xeff5638b");
+ok(!(await c.supportsInterface("0xc319d532")), "earlier ITaskTender id 0xc319d532 not advertised");
 ok(await c.supportsInterface("0xeb078d05"), "ERC-165 IOnchainTaskDocument 0xeb078d05");
 ok(await hashlock.supportsInterface("0x9977db15"), "HashlockVerifier declares ITaskVerifier 0x9977db15");
 
@@ -56,13 +57,13 @@ const terms = { asset: ethers.ZeroAddress, rewardPerCompletion: ethers.parseEthe
                 judgmentWindow: 604800n };
 
 // ---- token 1: judged lifecycle -------------------------------------------------
-const rc = await (await c.mintTask(A(deployer), A(publisher), A(judge), TD, TH, "ipfs://task-v1", terms)).wait();
+const rc = await (await c.mintTask(A(deployer), A(publisher), A(judge), TD, TH, "ipfs://task-v1", terms, ethers.ZeroAddress)).wait();
 ok(rc.logs.length >= 4, `mint emits genesis event set (${rc.logs.length} logs)`);
 const b = await c.taskOf(1);
 ok(b.tdHash === TD && b.taskHash === TH && b.version === 1n, "binding fully populated at v1");
 // epoch-field validation at mint
 await mustRevert(() => c.mintTask.staticCall(A(deployer), A(publisher), A(judge), TD, TH, "u",
-  { ...terms, epochLength: 86400n }), "epoch fields must be both zero or both set");
+  { ...terms, epochLength: 86400n }, ethers.ZeroAddress), "epoch fields must be both zero or both set");
 
 // VAULT: money literally in the token
 const vault1 = await c.vaultOf(1);
@@ -137,7 +138,7 @@ const answer = ethers.toUtf8Bytes("42");
 // two slots and two rewards: under v3.0 a Pending submission RESERVES both, so the
 // copied "thief" submission below has to be affordable in order to exist at all.
 await (await c.mintTask(A(deployer), A(publisher), hlAddr, TD, TH, "u",
-  { ...terms, maxCompletions: 2n })).wait();
+  { ...terms, maxCompletions: 2n }, ethers.ZeroAddress)).wait();
 await mustRevert(() => hashlock.connect(rando).commitAnswer.staticCall(cAddr, 2, sha(answer)),
   "only update authority commits the answer");
 await (await hashlock.connect(publisher).commitAnswer(cAddr, 2, sha(answer))).wait();
@@ -164,7 +165,7 @@ ok((await c.escrowBalanceOf(2)) === ethers.parseEther("1") && (await c.lockedEsc
 
 // ---- token 3: EPOCH PACING (standing tender: 1/day) ----------------------------
 await (await c.mintTask(A(deployer), A(publisher), A(judge), TD, TH, "u",
-  { ...terms, maxCompletions: 0n, epochLength: 86400n, maxCompletionsPerEpoch: 1n })).wait();
+  { ...terms, maxCompletions: 0n, epochLength: 86400n, maxCompletionsPerEpoch: 1n }, ethers.ZeroAddress)).wait();
 await (await c.connect(funder).fundTask(3, ethers.parseEther("5"), { value: ethers.parseEther("5") })).wait();
 await (await c.connect(worker).submitFulfillment(3, sha("day1"), "")).wait();
 await (await c.connect(worker).submitFulfillment(3, sha("day1b"), "")).wait();
@@ -179,7 +180,7 @@ const panel = await new ethers.ContractFactory(JP.abi, JP.bin, deployer)
   .deploy([A(j1), A(j2), A(j3)], 2, 3n * 86400n);
 await panel.waitForDeployment();
 const panelAddr = await panel.getAddress();
-await (await c.mintTask(A(deployer), A(publisher), panelAddr, TD, TH, "u", terms)).wait();
+await (await c.mintTask(A(deployer), A(publisher), panelAddr, TD, TH, "u", terms, ethers.ZeroAddress)).wait();
 await (await c.connect(funder).fundTask(4, ethers.parseEther("2"), { value: ethers.parseEther("2") })).wait();
 await (await c.connect(worker).submitFulfillment(4, sha("panel-work"), "")).wait();
 await mustRevert(() => c.connect(worker).settleFulfillment.staticCall(4, 1, "0x"), "panel is judged, machine path closed");
@@ -197,7 +198,7 @@ ok((await c.submissionOf(4, 2)).status === 2n, "stalled case defaults to rejecti
 
 // ---- token 5: on-chain document ------------------------------------------------
 const doc = ethers.toUtf8Bytes("# Build the verifier\nExact spec follows.");
-await (await c.mintTask(A(deployer), A(publisher), A(judge), ethers.sha256(doc), TH, "u", terms)).wait();
+await (await c.mintTask(A(deployer), A(publisher), A(judge), ethers.sha256(doc), TH, "u", terms, ethers.ZeroAddress)).wait();
 await mustRevert(() => c.connect(publisher).publishTaskDocument.staticCall(5, ethers.toUtf8Bytes("wrong")), "publish wrong bytes");
 await (await c.connect(publisher).publishTaskDocument(5, doc)).wait();
 ok(await c.hasOnchainTaskDocument(5) && (await c.taskOf(5)).version === 1n, "disclosure without version change");
@@ -206,7 +207,7 @@ await (await c.connect(publisher).updateTaskWithDocument(5, ethers.toUtf8Bytes("
 ok((await c.taskOf(5)).version === 2n && (await c.taskOf(5)).tdHash === sha("new doc"), "atomic doc+binding update");
 
 // ---- token 6: gift residual goes to the token OWNER, never to funders ----------
-await (await c.mintTask(A(deployer), A(publisher), A(judge), TD, TH, "u", terms)).wait();
+await (await c.mintTask(A(deployer), A(publisher), A(judge), TD, TH, "u", terms, ethers.ZeroAddress)).wait();
 await (await c.connect(funder).fundTask(6, ethers.parseEther("2"), { value: ethers.parseEther("2") })).wait();
 await (await rando.sendTransaction({ to: await c.vaultOf(6), value: ethers.parseEther("1") })).wait(); // anonymous gift
 await mustRevert(() => c.connect(deployer).reclaimResidual.staticCall(6), "residual locked while tender live");
@@ -228,7 +229,7 @@ ok(await c.escrowBalanceOf(6) === 0n, "vault 6 drained exactly");
 // the money. Every escape route is closed here.
 const P = (n) => ethers.parseEther(String(n));
 await (await c.mintTask(A(deployer), A(publisher), A(judge), TD, TH, "u",
-  { ...terms, maxCompletions: 1n, judgmentWindow: 3600n })).wait();
+  { ...terms, maxCompletions: 1n, judgmentWindow: 3600n }, ethers.ZeroAddress)).wait();
 await (await c.connect(funder).fundTask(7, P(1), { value: P(1) })).wait();
 await (await c.connect(worker).submitFulfillment(7, sha("consulting report"), "https://d.example/r.pdf")).wait();
 ok(await c.pendingOf(7) === 1n && await c.lockedEscrowOf(7) === P(1),
@@ -251,7 +252,7 @@ ok(await c.escrowBalanceOf(7) === 0n, "the demander recovered nothing by staying
 
 // the same guard must not become a way to be paid for garbage on the machine path
 await (await c.mintTask(A(deployer), A(publisher), hlAddr, TD, TH, "u",
-  { ...terms, maxCompletions: 1n, judgmentWindow: 3600n })).wait();
+  { ...terms, maxCompletions: 1n, judgmentWindow: 3600n }, ethers.ZeroAddress)).wait();
 await (await c.connect(funder).fundTask(8, P(1), { value: P(1) })).wait();
 await (await c.connect(rando).submitFulfillment(8, sha("garbage"), "")).wait();
 await warp(7200);
@@ -275,7 +276,7 @@ ok(true, "and cannot be released before its own window elapses");
 
 // an explicit, on-the-record rejection is what releases a reservation
 await (await c.mintTask(A(deployer), A(publisher), A(judge), TD, TH, "u",
-  { ...terms, maxCompletions: 1n, judgmentWindow: 3600n })).wait();
+  { ...terms, maxCompletions: 1n, judgmentWindow: 3600n }, ethers.ZeroAddress)).wait();
 await (await c.connect(funder).fundTask(9, P(1), { value: P(1) })).wait();
 await (await c.connect(worker).submitFulfillment(9, sha("junk"), "")).wait();
 await (await c.connect(publisher).cancelTask(9)).wait();
@@ -294,7 +295,7 @@ ok(evf && evf.args[2] === P(1), "and only then is the funder refunded in full");
 // default claims must still come one per epoch, or a silent judge would drain the
 // whole budget at once — the very thing the cadence exists to prevent.
 await (await c.mintTask(A(deployer), A(publisher), A(judge), TD, TH, "u",
-  { ...terms, maxCompletions: 5n, epochLength: 86400n, maxCompletionsPerEpoch: 1n, judgmentWindow: 3600n })).wait();
+  { ...terms, maxCompletions: 5n, epochLength: 86400n, maxCompletionsPerEpoch: 1n, judgmentWindow: 3600n }, ethers.ZeroAddress)).wait();
 await (await c.connect(funder).fundTask(10, P(5), { value: P(5) })).wait();
 for (let i = 0; i < 5; i++) {
   await (await c.connect(worker).submitFulfillment(10, sha("period-" + i), "")).wait();
@@ -322,7 +323,7 @@ const jurors2 = [A(j1), A(j2), A(j3)];
 const panel2 = await new ethers.ContractFactory(JP.abi, JP.bin, deployer).deploy(jurors2, 2, 100n);
 await panel2.waitForDeployment();
 await (await c.mintTask(A(deployer), A(publisher), await panel2.getAddress(), TD, TH, "u",
-  { ...terms, maxCompletions: 1n, judgmentWindow: 400n })).wait();   // 400 > the panel's 100
+  { ...terms, maxCompletions: 1n, judgmentWindow: 400n }, ethers.ZeroAddress)).wait();   // 400 > the panel's 100
 await (await c.connect(funder).fundTask(11, P(1), { value: P(1) })).wait();
 await (await c.connect(worker).submitFulfillment(11, sha("release"), "")).wait();
 await (await panel2.connect(j1).vote(cAddr, 11, 1, true)).wait();     // one vote, then silence
@@ -344,7 +345,7 @@ ok(await c.pendingOf(11) === 0n && await c.escrowBalanceOf(11) === P(1),
 // the fulfiller's claim with a refusal; and a demander must not be able to escape the
 // deadline by swapping the judgment slot after the work has arrived.
 await (await c.mintTask(A(deployer), A(publisher), A(judge), TD, TH, "u",
-  { ...terms, maxCompletions: 2n, judgmentWindow: 3600n })).wait();
+  { ...terms, maxCompletions: 2n, judgmentWindow: 3600n }, ethers.ZeroAddress)).wait();
 await (await c.connect(funder).fundTask(12, P(2), { value: P(2) })).wait();
 await (await c.connect(worker).submitFulfillment(12, sha("delivery-a"), "")).wait();
 await (await c.connect(judge).rejectFulfillment(12, 1)).wait();
@@ -361,7 +362,7 @@ ok(evlate && evlate.args[2] === A(worker),
 
 // the settlement mode is a snapshot taken when the delivery was made
 await (await c.mintTask(A(deployer), A(publisher), A(judge), TD, TH, "u",
-  { ...terms, maxCompletions: 1n, judgmentWindow: 3600n })).wait();
+  { ...terms, maxCompletions: 1n, judgmentWindow: 3600n }, ethers.ZeroAddress)).wait();
 await (await c.connect(funder).fundTask(13, P(1), { value: P(1) })).wait();
 await (await c.connect(worker).submitFulfillment(13, sha("delivery-c"), "")).wait();
 ok((await c.submissionOf(13, 1)).machineSettled === false, "the delivery records that a judge held the slot");
@@ -391,7 +392,7 @@ const rf = await new ethers.ContractFactory(RF_ABI, FX("RevertingFulfiller"), de
 await rf.waitForDeployment();
 const RF = await rf.getAddress();
 await (await c.mintTask(A(deployer), A(publisher), A(judge), TD, TH, "u",
-  { ...terms, maxCompletions: 1n, judgmentWindow: 3600n })).wait();
+  { ...terms, maxCompletions: 1n, judgmentWindow: 3600n }, ethers.ZeroAddress)).wait();
 await (await c.connect(funder).fundTask(14, P(2), { value: P(2) })).wait();
 await (await rf.submit(cAddr, 14, sha("undeliverable"))).wait();
 const txc = await (await c.connect(judge).acceptFulfillment(14, 1)).wait();
@@ -430,7 +431,7 @@ const HVY_ABI = [{"inputs":[{"type":"uint256"},{"type":"bytes32"}],"name":"submi
 const obs = await new ethers.ContractFactory(OBS_ABI, FX("ObservingFulfiller"), deployer).deploy(cAddr);
 await obs.waitForDeployment();
 await (await c.mintTask(A(deployer), A(publisher), A(judge), TD, TH, "u",
-  { ...terms, maxCompletions: 2n, judgmentWindow: 3600n })).wait();
+  { ...terms, maxCompletions: 2n, judgmentWindow: 3600n }, ethers.ZeroAddress)).wait();
 await (await c.connect(funder).fundTask(15, P(4), { value: P(4) })).wait();
 await (await obs.submit(15, sha("observed"))).wait();
 const tx15 = await (await c.connect(judge).acceptFulfillment(15, 1)).wait();
@@ -462,7 +463,7 @@ ok(await c.creditOf(15, HV) === 0n && await c.escrowBalanceOf(15) === P(2),
 // pro-rata ratio is snapshotted, new funding must be refused: money arriving after
 // the denominator was fixed would be refunded against a share it never bought.
 await (await c.mintTask(A(deployer), A(publisher), A(judge), TD, TH, "u",
-  { ...terms, rewardPerCompletion: 1n, maxCompletions: 1n, judgmentWindow: 3600n })).wait();
+  { ...terms, rewardPerCompletion: 1n, maxCompletions: 1n, judgmentWindow: 3600n }, ethers.ZeroAddress)).wait();
 await (await c.connect(funder).fundTask(16, 2n, { value: 2n })).wait();
 await (await c.connect(worker).fundTask(16, 1n, { value: 1n })).wait();
 await (await c.connect(worker).submitFulfillment(16, sha("dust"), "")).wait();

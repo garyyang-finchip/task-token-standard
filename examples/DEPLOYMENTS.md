@@ -6,8 +6,9 @@ row is a token that was minted, funded, delivered against, judged, and settled o
 refunded on a public chain, and every hash in this file is re-derivable from this
 repository with `tools/task-pack/pack.py`.
 
-This deployment is the implementation as it stands in `contracts/` after three rounds
-of external review (v3.2.1). It supersedes the pre-review deployment at
+This deployment is the kernel as it stood after three rounds of external review
+(v3.2.1), before the admission slot. `contracts/` now holds the v2 kernel, which reports
+`ITaskTender = 0xeff5638b` and is not deployed here. It supersedes the pre-review deployment at
 `0x0c94CbEf5BC8493c6c0fFe086c090a86bB787415`, which is kept on chain as a record but
 MUST NOT be cited as the reference.
 

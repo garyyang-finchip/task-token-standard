@@ -10,7 +10,8 @@ solcjs --bin --abi --optimize --optimize-runs 1 --base-path . \
   contracts/TaskToken.sol contracts/TaskVault.sol \
   contracts/verifiers/HashlockVerifier.sol contracts/judgment/JuryPanel.sol \
   contracts/interfaces/ITaskToken.sol contracts/interfaces/ITaskTender.sol \
-  contracts/interfaces/ITaskVerifier.sol contracts/interfaces/IOnchainTaskDocument.sol \
+  contracts/interfaces/ITaskVerifier.sol contracts/interfaces/ITaskAdmission.sol \
+  contracts/interfaces/IOnchainTaskDocument.sol \
   scripts/helpers/SmokeFixtures.sol \
   -o solc-out
 

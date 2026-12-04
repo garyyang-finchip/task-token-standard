@@ -117,7 +117,7 @@ contract InvinoveritasVerdictAuthoritySignedTest is Test {
     // ------------------------------------------------------------------ companion
     function _tender(address auth, uint64 jw) internal returns (uint256 id) {
         id = t.mintTask(owner, publisher, auth, sha256("TASK.md v1"), sha256("taskroot v1"), "u",
-            ITaskTender.TenderTerms(address(0), 1 ether, 0, 0, 0, 0, 0, jw));
+            ITaskTender.TenderTerms(address(0), 1 ether, 0, 0, 0, 0, 0, jw), address(0));
         vm.prank(funder);
         t.fundTask{value: 10 ether}(id, 10 ether);
     }
@@ -125,7 +125,7 @@ contract InvinoveritasVerdictAuthoritySignedTest is Test {
     /// Paced tender: at most `perEpoch` settlements per `epochLen` seconds (used to make the kernel refuse a second approval).
     function _tenderPaced(address auth, uint64 jw, uint64 epochLen, uint64 perEpoch) internal returns (uint256 id) {
         id = t.mintTask(owner, publisher, auth, sha256("TASK.md v1"), sha256("taskroot v1"), "u",
-            ITaskTender.TenderTerms(address(0), 1 ether, 0, 0, 0, epochLen, perEpoch, jw));
+            ITaskTender.TenderTerms(address(0), 1 ether, 0, 0, 0, epochLen, perEpoch, jw), address(0));
         vm.prank(funder);
         t.fundTask{value: 10 ether}(id, 10 ether);
     }

@@ -129,9 +129,9 @@ must **not** pay per rejection — that is a vault drain (see Security Considera
 ## Repository layout
 
 ```
-ERCS/erc-9999.md         the ERC draft (placeholder number, assigned by editors at PR time)
+ERCS/erc-8414.md         ERC-8414 as published in ethereum/ERCs (relative links resolve there)
 contracts/               TaskToken.sol + TaskVault.sol + interfaces (ITaskToken / ITaskTender
-                         / ITaskVerifier / IOnchainTaskDocument)
+                         / ITaskVerifier / ITaskAdmission / IOnchainTaskDocument)
 contracts/verifiers/     HashlockVerifier.sol — stock machine-settlement verifier
 contracts/judgment/      JuryPanel.sol — K-of-N reference judging authority
 test/                    Foundry suite, 58 tests, one assertion cluster per MUST clause
@@ -140,14 +140,14 @@ tools/task-pack/         pack.py (canonical packer) / verify.py (fulfiller-side 
 schemas/                 task manifest + fulfillment descriptor + confidentiality JSON Schemas
 vectors/                 frozen test vectors (KEY.demo files are NON-CRYPTOGRAPHIC TEST keys)
 sample-task/             the source package the vectors are built from
-scripts/                 local_e2e.sh + smoke.mjs (solc-js + ganache lifecycle, 108 assertions)
+scripts/                 local_e2e.sh + smoke.mjs (solc-js + ganache lifecycle, 109 assertions)
                          pack_examples.sh — canonical pack flags for all nine example packages
 scripts/helpers/         SmokeFixtures.sol — fulfiller/token fixtures the smoke run compiles
 vectors-objects-bundle.tar.gz   insurance copy of all vectors/*/objects/
 ```
 
 Interface IDs (compiler-verified, solc 0.8.24):
-`ITaskToken = 0xcdaeb26d` · `ITaskTender = 0xc319d532` · `ITaskVerifier = 0x9977db15` · `IOnchainTaskDocument = 0xeb078d05`
+`ITaskToken = 0xcdaeb26d` · `ITaskTender = 0xeff5638b` · `ITaskVerifier = 0x9977db15` · `ITaskAdmission = 0x1262f0b4` · `IOnchainTaskDocument = 0xeb078d05`
 
 ## Quick start
 
@@ -168,19 +168,43 @@ python3 tools/task-pack/verify.py vectors/public-v1 --tdhash $TD --taskhash $TH 
 
 # 3) Foundry: compile + full MUST-clause test suite
 curl -L https://foundry.paradigm.xyz | bash && source ~/.bashrc && foundryup
-forge install foundry-rs/forge-std --no-git
+forge install foundry-rs/forge-std@v1.16.2 --no-git   # later releases break the gas tests on Forge 1.7.1
 forge build
 forge test -vvv
 
 # 4) local chain lifecycle without Foundry (solc-js + ganache + ethers):
 #    vault lock -> judged + machine settlement -> epoch pacing -> jury panel ->
 #    cancel -> pro-rata reclaim + owner residual -> payout credit -> on-chain
-#    document. 108 assertions.
+#    document. 109 assertions.
 npm install -g solc@0.8.24 ganache && npm install ethers@6
 bash scripts/local_e2e.sh
-# expected: SMOKE RESULT: 108 passed, 0 failed
+# expected: SMOKE RESULT: 109 passed, 0 failed
 
 ```
+
+## Status — v2 admission slot (2026-12, ERC-8414 update)
+
+The kernel now carries the optional submission admission slot that ERC-8414 specifies
+from its v2 update. A publisher may name an `ITaskAdmission` policy at mint;
+`submitFulfillment` asks it, by STATICCALL under a constant 100,000 gas, whether the
+caller may deliver against the current task version, before any slot or reward is
+reserved. A zero authority is open submission, exactly as before.
+
+- **Fixed at mint.** The authority is the last argument of `mintTask`, checked for
+  ERC-165 support, announced by `AdmissionAuthoritySet`, and readable through
+  `admissionAuthorityOf`. Nobody can change it afterwards.
+- **Fail-closed.** A revert, an empty or oversized answer, or anything other than an
+  ABI-encoded `true` refuses the submission. A refusal reserves nothing, records
+  nothing, and does not count against pacing.
+- **Evaluated once.** Admission is not re-checked at judgment or settlement. A policy
+  that binds eligibility to the task version keeps delivered work payable after an
+  update and refuses later submissions (`test/VersionLockedSettlement.t.sol`).
+- **Interface change.** `ITaskTender` is now `0xeff5638b` (previously `0xc319d532`),
+  and the seven-argument `mintTask` is gone. The Sepolia deployment in
+  `examples/DEPLOYMENTS.md` is the earlier kernel.
+
+Design, measurements and the decisions behind them:
+[docs/v2-admission-slot.md](docs/v2-admission-slot.md).
 
 ## Status — Milestone M3 (2026-08-22, TASK-KERNEL v3.0)
 
@@ -235,13 +259,15 @@ submission age against mempool front-running. `TenderTerms` gains `judgmentWindo
 - Deterministic toolchain closed end-to-end: three frozen vectors (`public-v1`,
   `update-v2-companion-only` with constant `tdHash`, `confidential-v1`) pack, verify,
   and fail correctly on tampered inputs (descriptor/chain mismatch, missing key)
-- Contracts compile clean under solc 0.8.24 (optimizer on, 1 run: the reference implementation trades gas for size, zero warnings). `TaskToken`
-  deployed runtime code is 23,766 bytes — under the EIP-170 limit of 24,576
-  (creation bytecode 24,515); `TaskVault` 1,205, `JuryPanel` 2,720,
-  `HashlockVerifier` 1,651. All four interface IDs compiler-verified
-- Foundry suite executed on forge 1.7.1: **58/58 tests PASS** (`forge test`), one
-  assertion cluster per normative clause
-- Full v3 lifecycle proven on a local chain: **108/108 assertions PASS**
+- Contracts compile clean under solc 0.8.24 (optimizer on, 1 run, via-IR: the reference implementation trades gas for size, zero warnings). `TaskToken`
+  deployed runtime code is 20,212 bytes — 4,364 under the EIP-170 limit of 24,576
+  (creation bytecode 21,121); `TaskVault` 883, `JuryPanel` 2,427,
+  `HashlockVerifier` 1,261. Without via-IR, as `scripts/local_e2e.sh` builds it,
+  `TaskToken` is 24,556 bytes and still fits. All five interface IDs compiler-verified
+- Foundry suite executed on forge 1.7.1 with forge-std v1.16.2: **125/125 tests PASS**
+  (`forge test`), one assertion cluster per normative clause, including the admission
+  slot, version-lock, admission-gas and ERC-8469 sealed-bid suites
+- Full v3 lifecycle proven on a local chain: **109/109 assertions PASS**
   (`scripts/local_e2e.sh`), covering the locked per-token vault (visible balance,
   drain attempts revert, direct-transfer gifts count as escrow), judged settlement
   paying from the vault, permissionless machine settlement via HashlockVerifier
@@ -368,6 +394,16 @@ First-round review on the Ethereum Magicians thread materially improved this dra
   ("real, not vaporware"), surfaced the verifier-kind disclosure gap now recorded in
   Security Considerations, reframed `judgmentFee` as the price of one recomputable
   ruling (see ROADMAP.md), and proposed the judgment-execution attestation companion.
+
+The v2 admission slot was designed and tested in the open on the same thread:
+
+- **Ted (@haot3x)** built the prototype (task-token-standard#6): the admission tests,
+  the version-lock suite, the gas and size measurements, and the ERC-8469 sealed-bid
+  integration.
+- **JCXsivan** showed that nothing placed in front of `submitFulfillment` can gate it,
+  which is why the slot lives in the kernel.
+- **shentonyan** argued for checking admission at submission, before a slot is
+  reserved, and for locking an award to the version the tender opened against.
 
 ## License
 

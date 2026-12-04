@@ -40,7 +40,11 @@ risk from each, and `acceptanceAuthorityOf` alone cannot tell them apart.
   attestation companion, where "what kind of ruling is this" is the native
   question rather than an afterthought bolted onto the kernel.
 
-### 3. Submission-time admission slot
+### 3. Submission-time admission slot — adopted
+
+Adopted in the ERC-8414 v2 update and implemented in `contracts/`: a single
+`mintTask` takes the admission authority as its last argument, and `ITaskTender`
+is now `0xeff5638b`. The notes below record how the decision was reached.
 
 `submitFulfillment` is permissionless and records `msg.sender` as the fulfiller
 of record, so no companion can gate it: a wrapper becomes the fulfiller, and
@@ -95,11 +99,10 @@ not rejected (credit: @JCXsivan, t/29597#25).
   later version, winner eligibility and proof checks. The award is a test-only
   fixture; this does not implement the future admission slot. See the
   [test scope and reproduction notes](test/VERSION-LOCKING.md).
-- Design draft: [docs/v2-admission-slot.md](docs/v2-admission-slot.md) —
-  interface sketch (`ITaskAdmission`), slot semantics (set at mint, immutable),
-  kernel touch points, the measured EIP-170 constraint and the build that
-  resolves it, acceptance suite and open questions. Not part of
-  ethereum/ERCs#2005.
+- Design: [docs/v2-admission-slot.md](docs/v2-admission-slot.md) — interface
+  (`ITaskAdmission`), slot semantics (set at mint, immutable), kernel touch
+  points, the measured EIP-170 constraint, acceptance suite and the decisions
+  taken.
 
 ### 4. Partial reclaim while submissions are pending
 

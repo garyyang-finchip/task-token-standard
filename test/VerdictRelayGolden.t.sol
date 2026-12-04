@@ -23,7 +23,7 @@ contract VerdictRelayGoldenTest is Test {
         t = new TaskToken("Task Token", "TASK");
         a = new SVA(3 days, TEST_KEY);
         id = t.mintTask(address(0xA11CE), address(0xB0B), address(a), sha256("TASK.md v1"), sha256("taskroot v1"), "u",
-            ITaskTender.TenderTerms(address(0), 1 ether, 0, 0, 0, 0, 0, 7 days));
+            ITaskTender.TenderTerms(address(0), 1 ether, 0, 0, 0, 0, 0, 7 days), address(0));
         vm.deal(address(0xF00D), 10 ether);
         vm.prank(address(0xF00D));
         t.fundTask{value: 10 ether}(id, 10 ether);
@@ -76,7 +76,7 @@ contract VerdictRelayGoldenTest is Test {
         assertEq(address(a), 0x2e234DAe75C793f67A35089C9d99245E1C58470b);
         bytes32 root = sha256("taskroot v1");
         uint256 id = t.mintTask(address(0xA11CE), address(0xB0B), address(a), LIVE_TD, root, "u",
-            ITaskTender.TenderTerms(address(0), 1 ether, 0, 0, 0, 0, 0, 7 days));
+            ITaskTender.TenderTerms(address(0), 1 ether, 0, 0, 0, 0, 0, 7 days), address(0));
         vm.deal(address(0xF00D), 10 ether);
         vm.prank(address(0xF00D));
         t.fundTask{value: 10 ether}(id, 10 ether);

@@ -1,11 +1,11 @@
 # v2 candidate 3 — Submission-time admission slot (draft for discussion)
 
-Status: design draft for the v2 revision of the task kernel. It is **not** part of
-ERC-8414 as filed in ethereum/ERCs#2005; nothing in the current kernel, its interface
-identifiers, the reference implementation or the Sepolia deployment changes with this
-document. It exists so that the companions waiting on candidate 3 have an interface to
-adapt against, and so that the thread can argue with a concrete shape rather than a
-bullet point.
+Status: adopted. The slot is specified in ERC-8414 from its v2 update and implemented in
+`contracts/`. Sections 4.1 and 8 record the prototype as it was measured; the adopted
+kernel has a single `mintTask` and compiles to 20,212 bytes under via-IR (4,364 under
+EIP-170), or 24,556 bytes without it. Open question 5 is settled by the specification:
+a refused admission reverts and emits nothing. The Sepolia deployment remains the
+earlier kernel.
 
 ## 1. Problem (from the thread)
 

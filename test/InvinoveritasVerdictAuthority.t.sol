@@ -54,7 +54,7 @@ contract InvinoveritasVerdictAuthorityTest is Test {
     }
 
     function _tenderPaced(address auth, uint64 jw, uint64 epochLen, uint64 perEpoch) internal returns (uint256 id) {
-        id = t.mintTask(owner, publisher, auth, TD, TH, "u", _terms(jw, epochLen, perEpoch));
+        id = t.mintTask(owner, publisher, auth, TD, TH, "u", _terms(jw, epochLen, perEpoch), address(0));
         vm.prank(funder);
         t.fundTask{value: 10 ether}(id, 10 ether);
     }
